@@ -691,7 +691,7 @@ window.STORY_CONFIG = {
         { type: "them", text: "Biar saya jalanin ini dengan benar", time: "22:26", waitBefore: 500, typingMs: 1250 },
         { type: "them", text: "Most people meet my last name before they meet me", time: "22:27", waitBefore: 600, typingMs: 1500 },
         { type: "them", text: "Atau jabatan saya. Atau apa yang mereka kira bisa mereka dapat kalau dekat dengan saya", time: "22:27", waitBefore: 500, typingMs: 1750 },
-        { type: "them", text: "Kamu gak pernah begitu", time: "22:28", waitBefore: 650, typingMs: 750 },
+        { type: "them", text: "Kamu gak pernah begitu, {{firstName}}", time: "22:28", waitBefore: 650, typingMs: 750 },
         { type: "them", text: "Sama kamu, saya gak perlu kelihatan hebat dulu supaya merasa cukup", time: "22:29", waitBefore: 550, typingMs: 2000 },
         { type: "them", text: "Maaf kalau cara saya bikin kamu ngerasa terburu-buru atau gak nyaman", time: "22:30", waitBefore: 700, typingMs: 1600 },
         { type: "mc", text: "I'm sorry", time: "22:31", waitBefore: 900 },
@@ -2278,7 +2278,7 @@ no. absolutely not.`
         them("Yes, saya memang lagi dekatin kamu", "18:52", 350, 1000),
         them("Most people meet my last name before they meet me", "18:53", 450, 1400),
         them("Atau jabatan saya. Atau apa yang mereka kira bisa mereka dapat kalau dekat dengan saya", "18:54", 450, 1700),
-        them("Kamu gak pernah begitu", "18:55", 450, 750),
+        them("Kamu gak pernah begitu, {{firstName}}", "18:55", 450, 750),
         them("Sama kamu, saya gak perlu kelihatan hebat dulu supaya merasa cukup", "18:55", 450, 1800),
         them("I like that about you", "18:56", 450, 900),
         them("I'm sorry kalau cara saya bikin kamu ngerasa terburu-buru atau gak nyaman", "18:57", 500, 1600),
@@ -2602,7 +2602,7 @@ no. absolutely not.`
       mc("Aku tahu", "15:17"),
       mc("Tapi mereka gak peduli", "15:17", 350),
       mc("Aku perlu hilang dulu dari semua ini", "15:18", 350),
-      them("Don't disappear", "15:18", 1500, 650),
+      them("Don't disappear, {{firstName}}", "15:18", 1500, 650),
       them("Let me come over. Kita bicarakan ini pelan-pelan", "15:19", 350, 1000),
       mc("Please don't", "15:19"),
       them("You didn't get that campaign because of me", "15:20", 1400, 850),
@@ -3033,7 +3033,7 @@ no. absolutely not.`
         mc("Jangan janji soal sesuatu yang gak bisa kamu kontrol", "10:13"),
         them("Fair", "10:14", 1100, 500),
         them("Then I'll promise something I can control", "10:14", 350, 850),
-        them("Aku akan selalu jujur sama kamu", "10:15", 350, 750),
+        them("Aku akan selalu jujur sama kamu, {{firstName}}", "10:15", 350, 750),
         mc("Okay", "10:15"),
         them("Okay as in?", "10:16", 1200, 650),
         mc("YES, DIRGA", "10:16"),
@@ -3368,7 +3368,7 @@ no. absolutely not.`
         mc("Jangan selesaikan semuanya sendirian", "14:32"),
         mc("Talk to me first", "14:32", 350),
         them("Okay", "14:33", 1200, 500),
-        them("We'll handle it together", "14:33", 350, 650)
+        them("We'll handle it together, {{firstName}}", "14:33", 350, 650)
       ]
     },
 

@@ -290,8 +290,13 @@ assert(/function storyWeatherForTime\(time = state\.storyTime\)/.test(appSource)
 assert(!appSource.includes('data-app="weather"'), "Widget Weather masih dapat ditekan");
 assert(appSource.includes('class="home-widget home-widget--static"'), "Weather belum ditandai sebagai widget statis");
 assert(["late-night", "morning", "day", "evening", "night"].every((period) => appSource.includes(`period: "${period}"`) && cssSource.includes(`data-weather-period="${period}"`)), "Fase visual Weather belum lengkap");
+assert(appSource.includes('const PROFILE_KEY = "your-phone-story-profile-v1"'), "Penyimpanan nama pemain belum tersedia");
+assert(/function renderNameSetup\(\)/.test(appSource), "Layar insert nama belum tersedia");
+assert(/function personalizeText\(value\)/.test(appSource) && appSource.includes('{{firstName}}'), "Token personalisasi nama belum tersedia");
+assert(/function renderRestartPrompt\(\)/.test(appSource), "Dialog ulang cerita belum tersedia");
+assert(appSource.includes("homeHoldTimer = setTimeout"), "Tekan lama home indicator belum membuka opsi ulang cerita");
 
-assert(/storyRevision:\s*24/.test(appSource), "Versi progres cerita belum dinaikkan ke 24");
+assert(/storyRevision:\s*25/.test(appSource), "Versi progres cerita belum dinaikkan ke 25");
 assert(/if \(\(saved\.storyRevision \|\| 0\) < 14\)/.test(appSource) && /const revisedOrder = \[/.test(appSource), "Progress lama belum dimigrasikan ke naskah pengganti");
 assert(/if \(\(saved\.storyRevision \|\| 0\) < 14\) \{\s*const dirgaLanguageMigrations/.test(appSource), "Migrasi dialog lama masih dapat mengubah naskah baru");
 assert(/if \(\(saved\.storyRevision \|\| 0\) < 15\)/.test(appSource) && /const dialogueCorrections = new Map/.test(appSource), "Koreksi dialog belum dimigrasikan ke progres lama");

@@ -5,6 +5,7 @@
   if (!config) throw new Error("STORY_CONFIG tidak ditemukan. Periksa story.js.");
 
   const STORAGE_KEY = "your-phone-story-v10";
+  const PROFILE_KEY = "your-phone-story-profile-v1";
   const LEGACY_STORAGE_KEYS = ["your-phone-story-v9"];
   const screen = document.querySelector("#screen");
   const homeButton = document.querySelector("#home-button");
@@ -76,7 +77,9 @@
   ];
 
   const defaultState = () => ({
-    storyRevision: 24,
+    storyRevision: 25,
+    playerName: normalizePlayerName(localStorage.getItem(PROFILE_KEY) || ""),
+    restartPrompt: false,
     unlocked: false,
     pinVisible: false,
     view: "lock",
@@ -1358,6 +1361,19 @@
         }
         loaded.storyRevision = 24;
       }
+      if ((saved.storyRevision || 0) < 25) {
+        const personalizedDialogue = new Map([
+          ["Kamu gak pernah begitu", "Kamu gak pernah begitu, {{firstName}}"],
+          ["Aku akan selalu jujur sama kamu", "Aku akan selalu jujur sama kamu, {{firstName}}"],
+          ["We'll handle it together", "We'll handle it together, {{firstName}}"],
+          ["Don't disappear", "Don't disappear, {{firstName}}"]
+        ]);
+        (loaded.messages.dirga || []).forEach((message) => {
+          if (personalizedDialogue.has(message.text)) message.text = personalizedDialogue.get(message.text);
+        });
+        loaded.storyRevision = 25;
+      }
+      loaded.playerName = normalizePlayerName(localStorage.getItem(PROFILE_KEY) || loaded.playerName || "");
       return loaded;
     } catch (_) {
       return defaultState();
@@ -1369,7 +1385,9 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, pinInput: "", view: state.unlocked ? state.view : "lock" }));
   }
 
-  function resetStory() {
+  function resetStory(options = {}) {
+    const keepName = options.keepName !== false;
+    const currentName = normalizePlayerName(state.playerName || localStorage.getItem(PROFILE_KEY) || "");
     clearTimers();
     clearCallDurationTimer();
     chatRuntime.scheduled.clear();
@@ -1377,8 +1395,23 @@
     chatRuntime.draftReady.clear();
     storyRuntime.scheduledNotifications.clear();
     localStorage.removeItem(STORAGE_KEY);
+    if (keepName && currentName) localStorage.setItem(PROFILE_KEY, currentName);
+    else localStorage.removeItem(PROFILE_KEY);
     state = defaultState();
     render();
+  }
+
+  function normalizePlayerName(value) {
+    return String(value || "").replace(/\s+/g, " ").trim().slice(0, 24);
+  }
+
+  function personalizeText(value) {
+    const fullName = normalizePlayerName(state?.playerName || localStorage.getItem(PROFILE_KEY) || "") || "Kamu";
+    const firstName = fullName.split(" ")[0] || fullName;
+    return String(value ?? "")
+      .replaceAll("{{name}}", fullName)
+      .replaceAll("{{firstName}}", firstName)
+      .replaceAll("{{nickname}}", firstName);
   }
 
   function clearTimers() {
@@ -1494,8 +1527,9 @@
 
   function render() {
     reconcileStoryChatMedia();
-    document.body.dataset.view = state.view;
-    if (!state.unlocked || state.view === "lock") renderLock();
+    document.body.dataset.view = state.playerName ? state.view : "name-setup";
+    if (!state.playerName) renderNameSetup();
+    else if (!state.unlocked || state.view === "lock") renderLock();
     else if (state.view === "home") renderHome();
     else if (state.view === "whatsapp") renderWhatsApp();
     else if (state.view === "messages") renderMessages();
@@ -1518,13 +1552,75 @@
     else if (state.view === "incoming-call") renderIncomingCall();
     else if (state.view === "placeholder") renderPlaceholder();
     else if (state.view === "settings") renderSettings();
+    if (state.restartPrompt) renderRestartPrompt();
     updateClock();
-    if (state.unlocked) {
+    if (state.playerName && state.unlocked) {
       queueMicrotask(() => {
         resumeChatScripts();
         schedulePendingNotifications();
       });
     }
+  }
+
+  function renderNameSetup() {
+    screen.innerHTML = `
+      <section class="view name-setup-view" aria-label="Atur nama pemain">
+        <div class="name-setup-copy">
+          <span>YOUR PHONE</span>
+          <h1>Siapa nama kamu?</h1>
+          <p>Nama ini akan muncul secara bertahap di dalam cerita</p>
+          <form id="player-name-form">
+            <label for="player-name-input">Nama</label>
+            <input id="player-name-input" name="playerName" type="text" maxlength="24" autocomplete="name" placeholder="Masukkan nama" aria-describedby="player-name-help">
+            <small id="player-name-help">Kamu masih bisa menggantinya saat mengulang cerita</small>
+            <button type="submit" disabled>Mulai cerita</button>
+          </form>
+        </div>
+      </section>`;
+
+    const form = document.querySelector("#player-name-form");
+    const input = document.querySelector("#player-name-input");
+    const submit = form?.querySelector('button[type="submit"]');
+    const updateSubmit = () => {
+      if (submit) submit.disabled = !normalizePlayerName(input?.value);
+    };
+    input?.addEventListener("input", updateSubmit);
+    form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const playerName = normalizePlayerName(input?.value);
+      if (!playerName) return;
+      localStorage.setItem(PROFILE_KEY, playerName);
+      state.playerName = playerName;
+      state.view = "lock";
+      saveState();
+      render();
+    });
+    queueMicrotask(() => input?.focus());
+  }
+
+  function renderRestartPrompt() {
+    const overlay = document.createElement("div");
+    overlay.className = "restart-story-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "restart-story-title");
+    overlay.innerHTML = `
+      <div class="restart-story-card">
+        <span>REPLAY</span>
+        <h2 id="restart-story-title">Mulai cerita dari awal?</h2>
+        <p>Semua progres, chat, foto, dan trigger akan kembali ke awal</p>
+        <button type="button" data-restart="same">Ulang sebagai ${escapeHtml(state.playerName)}</button>
+        <button type="button" data-restart="rename">Ulang dan ganti nama</button>
+        <button type="button" data-restart="cancel">Batal</button>
+      </div>`;
+    screen.appendChild(overlay);
+    overlay.querySelector('[data-restart="same"]')?.addEventListener("click", () => resetStory({ keepName: true }));
+    overlay.querySelector('[data-restart="rename"]')?.addEventListener("click", () => resetStory({ keepName: false }));
+    overlay.querySelector('[data-restart="cancel"]')?.addEventListener("click", () => {
+      state.restartPrompt = false;
+      saveState();
+      render();
+    });
   }
 
   function renderLock() {
@@ -3372,15 +3468,36 @@
   }
 
   function escapeHtml(value) {
-    return String(value ?? "").replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]);
+    return personalizeText(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]);
   }
 
   function escapeAttribute(value) {
     return escapeHtml(value).replace(/`/g, "&#96;");
   }
 
+  let homeHoldTimer = null;
+  let homeLongPressed = false;
+  homeButton.addEventListener("pointerdown", () => {
+    if (!state.playerName || state.view === "incoming-call") return;
+    homeLongPressed = false;
+    homeHoldTimer = setTimeout(() => {
+      homeLongPressed = true;
+      state.restartPrompt = true;
+      render();
+    }, 850);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach((eventName) => {
+    homeButton.addEventListener(eventName, () => {
+      clearTimeout(homeHoldTimer);
+      homeHoldTimer = null;
+    });
+  });
   homeButton.addEventListener("click", () => {
-    if (!state.unlocked || state.view === "incoming-call") return;
+    if (homeLongPressed) {
+      homeLongPressed = false;
+      return;
+    }
+    if (!state.playerName || !state.unlocked || state.view === "incoming-call") return;
     const previousView = state.view;
     state.view = "home";
     activatePendingChatsAfterWhatsAppExit(previousView);
